@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "815387981759",
+    "project_id": "campus-opportunity",
+    "storage_bucket": "campus-opportunity.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:815387981759:android:171b567e197425f7bdd30a",
+        "android_client_info": {
+          "package_name": "com.example.campus_opportunities"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAuqjvXcq7_Vtt9FWMS5fcjy1QXMuG0VA4"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

@@ -3,6 +3,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:intl/intl.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../services/opportunity_attachment_service.dart';
 import '../../teams/services/team_service.dart';
 import '../../teams/screens/matching_students_screen.dart';
 
@@ -18,8 +19,12 @@ class OpportunityDetailsScreen extends StatefulWidget {
 
 class _OpportunityDetailsScreenState extends State<OpportunityDetailsScreen> {
   late Future<Map<String, dynamic>?> _eligibilityFuture;
+  late Future<List<Map<String, dynamic>>> _attachmentsFuture;
 
   final TeamService _teamService = TeamService();
+  final OpportunityAttachmentService _attachmentService =
+      OpportunityAttachmentService();
+  final Set<String> _openingAttachments = {};
 
   String? _interestStatus;
   bool _interestLoading = false;
@@ -34,6 +39,9 @@ class _OpportunityDetailsScreenState extends State<OpportunityDetailsScreen> {
   void initState() {
     super.initState();
     _eligibilityFuture = _loadEligibility();
+    _attachmentsFuture = _attachmentService.getAttachmentsForOpportunity(
+      _opportunityId,
+    );
 
     if (_isTeamBased) {
       _loadInterestStatus();
@@ -189,6 +197,141 @@ class _OpportunityDetailsScreenState extends State<OpportunityDetailsScreen> {
         _showMessage('Could not open the registration link.');
       }
     }
+  }
+
+  Future<void> _openAttachment(Map<String, dynamic> attachment) async {
+    final attachmentId = attachment['attachment_id']?.toString() ?? '';
+    if (attachmentId.isEmpty || _openingAttachments.contains(attachmentId)) {
+      return;
+    }
+
+    setState(() => _openingAttachments.add(attachmentId));
+
+    try {
+      final uri = await _attachmentService.createOpenUri(
+        attachment['storage_path']?.toString() ?? '',
+        fileName: attachment['file_name']?.toString(),
+      );
+      final opened = await launchUrl(uri, mode: LaunchMode.externalApplication);
+
+      if (!opened && mounted) {
+        _showMessage('Could not open this attachment.');
+      }
+    } catch (_) {
+      if (mounted) {
+        _showMessage('Could not load this attachment from Supabase Storage.');
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _openingAttachments.remove(attachmentId));
+      }
+    }
+  }
+
+  Widget _buildAttachments(BuildContext context) {
+    final theme = Theme.of(context);
+
+    return FutureBuilder<List<Map<String, dynamic>>>(
+      future: _attachmentsFuture,
+      builder: (context, snapshot) {
+        if (snapshot.connectionState == ConnectionState.waiting) {
+          return _sectionCard(
+            context: context,
+            title: 'Attachments',
+            icon: Icons.attach_file,
+            children: const [
+              Center(
+                child: Padding(
+                  padding: EdgeInsets.all(12),
+                  child: CircularProgressIndicator(),
+                ),
+              ),
+            ],
+          );
+        }
+
+        if (snapshot.hasError) {
+          return _sectionCard(
+            context: context,
+            title: 'Attachments',
+            icon: Icons.attach_file,
+            children: [
+              Text(
+                'Attachments could not be loaded. Please try again later.',
+                style: theme.textTheme.bodyMedium,
+              ),
+            ],
+          );
+        }
+
+        final attachments = snapshot.data ?? [];
+        if (attachments.isEmpty) {
+          return _sectionCard(
+            context: context,
+            title: 'Attachments',
+            icon: Icons.attach_file,
+            children: [
+              Text(
+                'No files are linked to this opportunity yet.',
+                style: theme.textTheme.bodyMedium,
+              ),
+            ],
+          );
+        }
+
+        return _sectionCard(
+          context: context,
+          title: 'Attachments',
+          icon: Icons.attach_file,
+          children: [
+            for (final attachment in attachments)
+              Builder(
+                builder: (context) {
+                  final id = attachment['attachment_id']?.toString() ?? '';
+                  final name = attachment['file_name']?.toString().trim();
+                  final fileType = attachment['file_type']?.toString().trim();
+                  final isImage =
+                      fileType?.toLowerCase().startsWith('image/') ?? false;
+                  final isOpening = _openingAttachments.contains(id);
+
+                  return ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    leading: Icon(
+                      isImage
+                          ? Icons.image_outlined
+                          : Icons.picture_as_pdf_outlined,
+                      color: theme.colorScheme.primary,
+                    ),
+                    title: Text(
+                      name == null || name.isEmpty ? 'Attachment' : name,
+                    ),
+                    subtitle: Text(
+                      fileType == null || fileType.isEmpty
+                          ? 'Tap to open'
+                          : fileType,
+                    ),
+                    trailing: isOpening
+                        ? const SizedBox(
+                            height: 20,
+                            width: 20,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : const Icon(Icons.open_in_new),
+                    onTap: isOpening ? null : () => _openAttachment(attachment),
+                  );
+                },
+              ),
+            const SizedBox(height: 4),
+            Text(
+              'Files open in your device or browser.',
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ),
+          ],
+        );
+      },
+    );
   }
 
   Widget _buildRegistrationSection(BuildContext context) {
@@ -732,6 +875,7 @@ class _OpportunityDetailsScreenState extends State<OpportunityDetailsScreen> {
                 ],
               ),
               _buildEligibility(context),
+              _buildAttachments(context),
               if (_isTeamBased) _buildTeamInterestSection(context),
               _buildRegistrationSection(context),
             ],

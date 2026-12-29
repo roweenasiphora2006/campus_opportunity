@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -10,6 +12,7 @@ import '../../profile/screens/profile_screen.dart';
 import '../../teams/screens/team_screen.dart';
 import '../services/dashboard_service.dart';
 import '../services/notification_service.dart';
+import '../services/push_notification_service.dart';
 import '../../chats/screens/chats_screen.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -34,6 +37,7 @@ class _HomeScreenState extends State<HomeScreen> {
     super.initState();
     _dashboardFuture = _dashboardService.loadDashboard();
     _notificationsFuture = _notificationService.getNotifications();
+    unawaited(PushNotificationService.instance.registerCurrentDevice());
   }
 
   Future<void> _refreshDashboard() async {
@@ -77,6 +81,7 @@ class _HomeScreenState extends State<HomeScreen> {
     if (shouldLogout != true) return;
 
     try {
+      await PushNotificationService.instance.unregisterCurrentDevice();
       await Supabase.instance.client.auth.signOut();
     } catch (e) {
       if (!mounted) return;
