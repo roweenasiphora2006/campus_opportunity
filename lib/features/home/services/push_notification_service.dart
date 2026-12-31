@@ -22,6 +22,9 @@ class PushNotificationService {
 
   Future<void>? _initialization;
 
+  /// Set by the signed-in home screen to open an opportunity after a tap.
+  Future<void> Function(int opportunityId)? onOpportunityTap;
+
   Future<void> initialize() {
     if (!enabled || kIsWeb) return Future<void>.value();
     return _initialization ??= _initialize();
@@ -40,7 +43,12 @@ class PushNotificationService {
       android: AndroidInitializationSettings('@mipmap/ic_launcher'),
       iOS: DarwinInitializationSettings(),
     );
-    await _localNotifications.initialize(settings: initializationSettings);
+    await _localNotifications.initialize(
+      settings: initializationSettings,
+      onDidReceiveNotificationResponse: (response) {
+        _handleNotificationTap(response.payload);
+      },
+    );
     final androidNotifications = _localNotifications
         .resolvePlatformSpecificImplementation<
           AndroidFlutterLocalNotificationsPlugin
@@ -62,7 +70,22 @@ class PushNotificationService {
         );
 
     FirebaseMessaging.onMessage.listen(_showForegroundNotification);
+    FirebaseMessaging.onMessageOpenedApp.listen((message) {
+      _handleNotificationTap(message.data['opportunity_id']?.toString());
+    });
+    final initialMessage = await FirebaseMessaging.instance.getInitialMessage();
+    if (initialMessage != null) {
+      _handleNotificationTap(
+        initialMessage.data['opportunity_id']?.toString(),
+      );
+    }
     FirebaseMessaging.instance.onTokenRefresh.listen(_saveTokenForCurrentUser);
+  }
+
+  void _handleNotificationTap(String? rawOpportunityId) {
+    final opportunityId = int.tryParse(rawOpportunityId ?? '');
+    if (opportunityId == null) return;
+    onOpportunityTap?.call(opportunityId);
   }
 
   Future<void> registerCurrentDevice() async {

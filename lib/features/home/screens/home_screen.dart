@@ -8,6 +8,7 @@ import '../../../core/widgets/app_bottom_navigation.dart';
 import '../../../core/widgets/opportunity_card.dart';
 import '../../opportunities/screens/explore_screen.dart';
 import '../../opportunities/screens/opportunity_details_screen.dart';
+import '../../opportunities/services/opportunity_service.dart';
 import '../../profile/screens/profile_screen.dart';
 import '../../teams/screens/team_screen.dart';
 import '../services/dashboard_service.dart';
@@ -25,6 +26,7 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen> {
   final DashboardService _dashboardService = DashboardService();
   final NotificationService _notificationService = NotificationService();
+  final OpportunityService _opportunityService = OpportunityService();
 
   int _selectedIndex = 0;
   String _exploreCategory = 'All';
@@ -37,7 +39,39 @@ class _HomeScreenState extends State<HomeScreen> {
     super.initState();
     _dashboardFuture = _dashboardService.loadDashboard();
     _notificationsFuture = _notificationService.getNotifications();
+    PushNotificationService.instance.onOpportunityTap =
+        _openOpportunityFromPush;
     unawaited(PushNotificationService.instance.registerCurrentDevice());
+  }
+
+  @override
+  void dispose() {
+    PushNotificationService.instance.onOpportunityTap = null;
+    super.dispose();
+  }
+
+  Future<void> _openOpportunityFromPush(int opportunityId) async {
+    try {
+      final opportunity = await _opportunityService
+          .getPublishedOpportunityById(opportunityId);
+      if (!mounted) return;
+
+      if (opportunity == null) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('This opportunity is no longer available.'),
+          ),
+        );
+        return;
+      }
+
+      await _openOpportunityDetails(opportunity);
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Could not open this opportunity: $e')),
+      );
+    }
   }
 
   Future<void> _refreshDashboard() async {
