@@ -158,6 +158,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
     final label = switch (category) {
       'Hackathon' => 'Hackathons',
       'Internship' => 'Internships',
+      'Event' => 'Events',
       _ => 'All',
     };
 
@@ -257,7 +258,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
                   ),
                   const SizedBox(height: 6),
                   Text(
-                    'Explore hackathons and internships.',
+                    'Explore hackathons, internships and events.',
                     style: theme.textTheme.bodyMedium?.copyWith(
                       color: theme.colorScheme.onSurfaceVariant,
                     ),
@@ -293,6 +294,8 @@ class _ExploreScreenState extends State<ExploreScreen> {
                         _buildFilterChip('Hackathon'),
                         const SizedBox(width: 8),
                         _buildFilterChip('Internship'),
+                        const SizedBox(width: 8),
+                        _buildFilterChip('Event'),
                       ],
                     ),
                   ),
