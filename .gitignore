@@ -47,3 +47,25 @@ app.*.map.json
 
 # Widget Preview related
 .widget_preview/
+
+# Email/NLP service secrets and local runtime data
+**/.env
+**/.env.*
+!**/.env.example
+**/credentials.json
+**/token.json
+**/venv/
+**/.venv/
+**/__pycache__/
+**/.pytest_cache/
+**/runtime_storage/
+**/output_json/
+**/backend_outbox/
+**/attachments/
+**/processed_emails.db
+**/*.sqlite
+**/*.sqlite3
+
+# Local Supabase CLI state and duplicate generated Flutter copy
+/supabase/.temp/
+/campus_opportunities/

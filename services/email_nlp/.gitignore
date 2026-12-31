@@ -1,0 +1,39 @@
+.env
+credentials.json
+token.json
+venv/
+__pycache__/
+attachments/
+*.db
+.pytest_cache/
+output_json/
+backend_outbox/
+
+# Secrets and credentials
+*.pem
+*.key
+
+# Local runtime data (may contain real email content)
+*.sqlite
+*.sqlite3
+
+# Python
+.venv/
+*.pyc
+.coverage
+htmlcov/
+
+# Editor / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+runtime_storage/
+
+# Custom local secrets, diagnostics and runtime logs
+.env.*
+!.env.example
+diagnostics/
+logs/
+*.log
