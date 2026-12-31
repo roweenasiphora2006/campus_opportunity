@@ -1,7 +1,21 @@
+import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 class AuthService {
   final SupabaseClient _supabase = Supabase.instance.client;
+
+  // Native apps may have a file:// base URI. Only use a browser origin on web;
+  // on mobile, let Supabase use its configured Site URL.
+  String? get _emailRedirectTo {
+    if (!kIsWeb) return null;
+
+    final uri = Uri.base;
+    if (uri.scheme == 'http' || uri.scheme == 'https') {
+      return uri.origin;
+    }
+
+    return null;
+  }
 
   // 1. FETCH DEPARTMENTS
 
@@ -64,7 +78,7 @@ class AuthService {
       return await _supabase.auth.signUp(
         email: email.trim().toLowerCase(),
         password: password,
-        emailRedirectTo: Uri.base.origin,
+        emailRedirectTo: _emailRedirectTo,
         data: {
           'name': name.trim(),
           'username': normalizedUsername,
@@ -88,7 +102,7 @@ class AuthService {
       await _supabase.auth.resend(
         type: OtpType.signup,
         email: email.trim(),
-        emailRedirectTo: Uri.base.origin,
+        emailRedirectTo: _emailRedirectTo,
       );
     } on AuthException {
       rethrow;
@@ -219,7 +233,7 @@ class AuthService {
     try {
       await _supabase.auth.updateUser(
         UserAttributes(email: normalizedEmail),
-        emailRedirectTo: Uri.base.origin,
+        emailRedirectTo: _emailRedirectTo,
       );
     } on AuthException {
       rethrow;
@@ -272,7 +286,7 @@ class AuthService {
     try {
       await _supabase.auth.resetPasswordForEmail(
         email.trim(),
-        redirectTo: Uri.base.origin,
+        redirectTo: _emailRedirectTo,
       );
     } on AuthException {
       rethrow;
