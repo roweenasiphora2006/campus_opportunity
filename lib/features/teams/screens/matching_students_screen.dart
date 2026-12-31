@@ -46,9 +46,8 @@ class _MatchingStudentsScreenState extends State<MatchingStudentsScreen> {
     setState(() => _openingChats.add(studentId));
 
     try {
-      final conversationId = await _teamService.createConversation(
+      final conversationId = await _teamService.createGeneralConversation(
         otherStudentId: studentId,
-        opportunityId: widget.opportunityId,
       );
 
       if (!mounted) return;
@@ -58,7 +57,7 @@ class _MatchingStudentsScreenState extends State<MatchingStudentsScreen> {
           builder: (_) => TeamChatScreen(
             conversationId: conversationId,
             otherStudentName: student['name']?.toString() ?? 'Student',
-            opportunityTitle: widget.opportunityTitle,
+            opportunityTitle: 'Personal chat',
           ),
         ),
       );
