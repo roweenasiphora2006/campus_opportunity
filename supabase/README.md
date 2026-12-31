@@ -45,6 +45,10 @@ message after a row is inserted into `public.notifications`.
    `public.notifications`, targeting the `send-push` Edge Function. Add the
    header `x-push-webhook-secret` with the same value as
    `PUSH_WEBHOOK_SECRET`.
+5. Apply `migrations/20261231000000_notify_students_for_published_opportunities.sql`.
+   It creates one notification for each student with a registered app device
+   when an opportunity is first published. Draft opportunities do not notify
+   students until their status changes to `published`.
 
 ## Run on Android/iOS
 
